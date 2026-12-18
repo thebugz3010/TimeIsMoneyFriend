@@ -1,0 +1,36 @@
+## Interface: 16001
+## Title: |cffffd100Time is money, friend!|r
+## Notes: Goblin-approved auction house scanner, shopping list, sell list and profit ledger.
+## Author: Thomas
+## Version: 0.1.0
+## SavedVariables: TimeIsMoneyFriendDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+
+Core\Init.lua
+Core\Logger.lua
+Core\Util.lua
+Core\Database.lua
+Core\Goblin.lua
+
+Data\Items.lua
+
+Engine\PriceDB.lua
+Engine\Scanner.lua
+Engine\Inventory.lua
+Engine\Ledger.lua
+Engine\Opportunities.lua
+Engine\Stats.lua
+
+Rules\Deals.lua
+Rules\VendorFlip.lua
+Rules\DarkmoonFaire.lua
+Rules\RaidWeek.lua
+Rules\ProfitAlert.lua
+Rules\TimeOfDay.lua
+
+UI\Theme.lua
+UI\Widgets.lua
+UI\LogWindow.lua
+UI\MainFrame.lua
+
+Core\Main.lua
