@@ -15,7 +15,8 @@ A goblin-run auction house add-on for **WoW Forever** (interface 16001). Gizmo C
 2. Click **Shake down the AH!** for a full scan. The server answers in about 25 seconds and allows one answered full scan per ~15 minutes per account, shared by every add-on. If another add-on (Auctionator, TSM...) scans, Gizmo reads its answer too. If the server doesn't answer, you can retry after 3 minutes.
    **Quick peek** pages through the auction house like an empty search. It has no 15-minute limit but is slower and only sees the lowest price per item, so it doesn't feed the time-of-day profiles.
 3. **Shopping** shows what to buy, the max price per unit, how many, the expected profit and why. Click a line to search it in the auction house; buying is always your own click (Blizzard rule).
-4. **Selling** lists everything in your bags and bank with a market price, the suggested post price and what it is worth after the 5% cut. Green "HOT!" lines are rule picks; you also get a chat alert.
+4. **Selling** lists items in your bags and bank worth selling on the AH (stacks worth 50s+ after the cut that beat the vendor), with the suggested post price. Green "HOT!" lines are rule picks; you also get a chat alert. **Show everything** lists the small fry too.
+   **Right-click** any Shopping or Selling line to ignore that item (right-click again, or `/tmf ignore`, to undo).
 5. Open your **mailbox** after trades. Auction mail invoices feed the **Ledger** and **Stats** tabs.
 6. Visit your **bank** once in a while so the sell list knows what is in it.
 
@@ -34,6 +35,7 @@ Scan often, ideally a few times per play session. Two scans less than 3 hours ap
 | `/tmf status` | Short status line |
 | `/tmf save` | Reload the UI so data is written to disk |
 | `/tmf reset` | Wipe price history for this house |
+| `/tmf ignore` | List ignored items; `/tmf ignore <itemID or link>` toggles one; `/tmf ignore clear` |
 
 ## Opportunity rules
 
@@ -71,6 +73,7 @@ The logger keeps the last 2,000 lines in saved data and shows them with `/tmf lo
 
 ## Changelog
 
+- **0.3.0**: right-click to ignore an item, no-vendor list (Blinding Powder) for vendor flips, Selling tab hides small stacks unless "Show everything".
 - **0.2.0**: full scan waits up to 2 minutes and shows progress, no 15-minute lockout after a scan that got no answer, reads full scans started by other add-ons, keeps rows that load late, new Quick peek browse scan.
 - **0.1.0**: first version.
 

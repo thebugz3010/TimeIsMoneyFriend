@@ -35,6 +35,9 @@ DB.defaults = {
     minProfit = 2000,          -- 20s minimum expected profit per line
     maxSpendPerLine = 5000000, -- 500g cap per shopping line
     minDailySales = 3,         -- estimated units sold per day to call an item "fast"
+    ignored = {},              -- [itemID] = name: never suggested (right-click a row)
+    minSellValue = 5000,       -- Selling tab hides stacks worth less than 50s on the AH
+    sellShowAll = false,       -- ...unless "Show everything" is on
 
     -- Rules
     dealDiscount = 0.20,       -- 20% under the 7-day price

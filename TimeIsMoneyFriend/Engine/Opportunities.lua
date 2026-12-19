@@ -27,6 +27,22 @@ function O:Register(rule)
     self.rules[#self.rules + 1] = rule
 end
 
+function O:IsIgnored(itemID)
+    return ns.db.settings.ignored[itemID] ~= nil
+end
+
+function O:ToggleIgnore(itemID)
+    local ignored = ns.db.settings.ignored
+    if ignored[itemID] then
+        ignored[itemID] = nil
+        ns.Goblin:Print("unignored", ns.U.ItemName(itemID))
+    else
+        ignored[itemID] = ns.U.ItemName(itemID)
+        ns.Goblin:Print("ignored", ns.U.ItemName(itemID))
+    end
+    self:Run(false)
+end
+
 function O:RuleEnabled(id)
     local off = ns.db.settings.disabledRules
     return not (off and off[id])
@@ -100,7 +116,9 @@ function O:Run(record)
                 ns.Log:Debug("Opportunities", "Rule %s: %d suggestions", rule.id, #list)
                 for _, s in ipairs(list) do
                     s.rule = rule.id
-                    if s.action == "buy" then
+                    if self:IsIgnored(s.itemID) then
+                        -- right-clicked away by the player
+                    elseif s.action == "buy" then
                         if self:SizeBuy(s, ctx) and (s.profit or 0) >= ctx.settings.minProfit then
                             merge(buys, s)
                             all[#all + 1] = s
@@ -133,10 +151,12 @@ end
 --- post price, flagged when a rule says now is a good time.
 function O:BuildSellList(ctx, flagged)
     local list = {}
+    local hidden = 0
+    local showAll = ctx.settings.sellShowAll
     for itemID, own in pairs(ctx.owned) do
         local free = own.bags + own.bank
         local mkt = ns.PriceDB:Market(itemID)
-        if free > 0 and mkt then
+        if free > 0 and mkt and not self:IsIgnored(itemID) then
             local min = ns.PriceDB:Min(itemID) or mkt
             local ref = ns.PriceDB:Avg(itemID, 7) or mkt
             local price, note
@@ -166,9 +186,16 @@ function O:BuildSellList(ctx, flagged)
                 e.vendorBetter = true
                 e.value = vendor * free
             end
-            list[#list + 1] = e
+            -- Keep the list to things worth the trip: rule picks always,
+            -- otherwise AH stacks worth at least minSellValue that beat the vendor.
+            if showAll or e.hot or (not e.vendorBetter and e.value >= ctx.settings.minSellValue) then
+                list[#list + 1] = e
+            else
+                hidden = hidden + 1
+            end
         end
     end
+    self.sellHidden = hidden
     table.sort(list, function(a, b)
         if a.hot ~= b.hot then return a.hot end
         return a.value > b.value

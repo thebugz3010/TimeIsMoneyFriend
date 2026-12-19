@@ -61,6 +61,12 @@ G.lines = {
         "Psst! Your %s could fetch %s right now. That's %s profit!",
         "Ka-ching! %s is selling high: %s each, about %s profit.",
     },
+    ignored = {
+        "%s is dead to Gizmo. Right-click it again to forgive.",
+    },
+    unignored = {
+        "Fine, %s is back on the books.",
+    },
     sold = {
         "Sold %s for %s! Gizmo approves.",
     },

@@ -41,7 +41,10 @@ local function itemTooltip(tip, item)
         tip:AddLine(item.note, 1, 0.82, 0, true)
     end
     tip:AddLine(" ")
-    tip:AddLine("Click: search it in the Auction House", 0.6, 0.6, 0.6)
+    if item.kind == nil then
+        tip:AddLine("Click: search it in the Auction House", 0.6, 0.6, 0.6)
+        tip:AddLine("Right-click: ignore this item (right-click again to undo)", 0.6, 0.6, 0.6)
+    end
 end
 
 --- Put the item in the default Auction House search box and search.
@@ -91,6 +94,11 @@ end
 
 renderers.Selling = function(f)
     local list = ns.Opportunities.selling
+    local main = M.frame
+    if main and main.showAll then
+        local hidden = ns.Opportunities.sellHidden or 0
+        main.showAll:SetText(ns.db.settings.sellShowAll and "Hide small fry" or ("Show everything (+" .. hidden .. ")"))
+    end
     f.table:SetRows(list, function(e)
         local where = string.format("%d / %d", e.bags, e.bank)
         if e.listed and e.listed > 0 then where = where .. " (+" .. e.listed .. " listed)" end
@@ -277,7 +285,14 @@ local function create()
 
     f.tables = {}
     for name, cols in pairs(COLUMNS) do
-        local t = W.Table(content, cols, { tooltip = itemTooltip, onClick = M.SearchAH })
+        local onClick = function(item, button)
+            if button == "RightButton" and name ~= "Ledger" and item.itemID then
+                ns.Opportunities:ToggleIgnore(item.itemID)
+            else
+                M.SearchAH(item)
+            end
+        end
+        local t = W.Table(content, cols, { tooltip = itemTooltip, onClick = onClick })
         t:SetPoint("TOPLEFT", 6, -6)
         t:SetPoint("BOTTOMRIGHT", -6, 4)
         t:Hide()
@@ -304,6 +319,14 @@ local function create()
 
     local refresh = W.Button(f, "Recount", 90, 22, function() ns.Opportunities:Run(false) end)
     refresh:SetPoint("LEFT", save, "RIGHT", 6, 0)
+
+    f.showAll = W.Button(f, "Show everything", 130, 22, function()
+        local s = ns.db.settings
+        s.sellShowAll = not s.sellShowAll
+        ns.Opportunities:Run(false)
+    end)
+    f.showAll:SetPoint("LEFT", refresh, "RIGHT", 6, 0)
+    f.showAll:Hide()
 
     f.status = W.Text(f, "GameFontDisableSmall", "RIGHT")
     f.status:SetPoint("BOTTOMRIGHT", -14, 16)
@@ -374,6 +397,7 @@ function M:ShowTab(name)
         if tabName == name then b:LockHighlight() else b:UnlockHighlight() end
     end
     for tabName, t in pairs(f.tables) do t:SetShown(tabName == name) end
+    f.showAll:SetShown(name == "Selling")
     f.statsLeft:SetShown(name == "Stats")
     f.statsRight:SetShown(name == "Stats")
     local t = f.tables[name]

@@ -219,9 +219,31 @@ for tab in ("Shopping", "Selling", "Ledger", "Stats"):
     ns.MainFrame.ShowTab(ns.MainFrame, tab)
 ns.MainFrame.UpdateHeader(ns.MainFrame)
 ns.LogWindow.Toggle(ns.LogWindow)
-for cmd in ("", "status", "log", "loglevel trace", "help", "bogus"):
+for cmd in ("", "status", "log", "loglevel trace", "help", "bogus", "ignore", "ignore 2589", "ignore 2589", "ignore clear"):
     lua.globals().SlashCmdList["TIMEISMONEYFRIEND"](cmd)
 run()
+
+# Ignore list and no-vendor items.
+ns.Opportunities.Run(ns.Opportunities, False)
+assert any(s.itemID == 2589 for s in ns.Opportunities.shopping.values())
+ns.Opportunities.ToggleIgnore(ns.Opportunities, 2589)
+assert not any(s.itemID == 2589 for s in ns.Opportunities.shopping.values())
+ns.Opportunities.ToggleIgnore(ns.Opportunities, 2589)
+assert any(s.itemID == 2589 for s in ns.Opportunities.shopping.values())
+ns.Items.noVendor[2589] = "test"
+ns.Opportunities.Run(ns.Opportunities, False)
+assert not any(s.rule == "vendor" and s.itemID == 2589 for s in ns.Opportunities.all.values())
+ns.Items.noVendor[2589] = None
+# Selling tab hides small stacks unless "show everything" is on.
+FAKE.bags[1] = lua.table_from({1: lua.table_from({"itemID": 2589, "stackCount": 3})})
+fire("BAG_UPDATE_DELAYED"); run()
+ns.Opportunities.Run(ns.Opportunities, False)
+assert not any(e.itemID == 2589 for e in ns.Opportunities.selling.values())
+ns.db.settings.sellShowAll = True
+ns.Opportunities.Run(ns.Opportunities, False)
+assert any(e.itemID == 2589 for e in ns.Opportunities.selling.values())
+ns.db.settings.sellShowAll = False
+print("Ignore list, no-vendor list and sell filter OK")
 
 # Darkmoon window maths: January 2027 first Saturday is the 2nd -> Faire Mon 4th..Sun 10th.
 start, finish = ns.Darkmoon.Window(2027, 1)

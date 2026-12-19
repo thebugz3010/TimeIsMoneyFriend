@@ -2,7 +2,7 @@
 ## Title: |cffffd100Time is money, friend!|r
 ## Notes: Goblin-approved auction house scanner, shopping list, sell list and profit ledger.
 ## Author: Thomas
-## Version: 0.2.0
+## Version: 0.3.0
 ## SavedVariables: TimeIsMoneyFriendDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 

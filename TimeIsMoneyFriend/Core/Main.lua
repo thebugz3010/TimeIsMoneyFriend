@@ -8,6 +8,7 @@
 -- /tmf chatlevel N set what the log prints to chat
 -- /tmf save       reload the UI so data is written to disk for export
 -- /tmf reset      wipe price history for the current house (asks first)
+-- /tmf ignore     list ignored items; /tmf ignore <itemID|link> toggles; /tmf ignore clear
 -- /tmf status     print a short status line
 
 local ADDON_NAME, ns = ...
@@ -75,11 +76,27 @@ local commands = {
             print("Usage: /tmf chatlevel error|warn|info|debug|trace")
         end
     end,
+    ignore = function(arg)
+        local ignored = ns.db.settings.ignored
+        if arg == "clear" then
+            wipe(ignored)
+            print("TIMF: ignore list cleared")
+            ns.Opportunities:Run(false)
+            return
+        end
+        local id = tonumber(arg) or U.ItemIDFromLink(arg)
+        if id then
+            ns.Opportunities:ToggleIgnore(id)
+            return
+        end
+        print("TIMF ignored items (right-click a row, or /tmf ignore <itemID or link>, /tmf ignore clear):")
+        for itemID, name in pairs(ignored) do print("  " .. itemID .. "  " .. tostring(name)) end
+    end,
     help = function()
         print("|cffffd100Time is money, friend!|r commands:")
         print("  /tmf - open the window   /tmf scan - full scan   /tmf quick - quick peek   /tmf log - log window")
         print("  /tmf status   /tmf save (write data to disk)   /tmf reset (wipe prices)")
-        print("  /tmf loglevel <level>   /tmf chatlevel <level>")
+        print("  /tmf ignore [itemID|link|clear]   /tmf loglevel <level>   /tmf chatlevel <level>")
     end,
 }
 

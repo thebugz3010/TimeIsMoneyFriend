@@ -76,6 +76,12 @@ Items.raid = {
     { id = 14530, note = "Heavy Runecloth Bandage" },
 }
 
+-- Items a merchant won't buy even though they have a vendor price in the
+-- item data. The vendor-flip rule skips them. Add more as you find them.
+Items.noVendor = {
+    [5530] = "Blinding Powder",
+}
+
 -- Fast lookups: Items.isRaid[itemID], Items.isDarkmoon[itemID]
 Items.isRaid, Items.isDarkmoon = {}, {}
 for _, e in ipairs(Items.raid) do Items.isRaid[e.id] = e end

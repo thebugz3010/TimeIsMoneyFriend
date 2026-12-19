@@ -12,7 +12,7 @@ ns.Opportunities:Register({
         local out = {}
         for itemID, r in pairs(ns.house.prices) do
             local last = r.last
-            if last and r.seen == ctx.today then
+            if last and r.seen == ctx.today and not ns.Items.noVendor[itemID] then
                 if r.vendor == nil then
                     local _, _, _, sellPrice = U.ItemInfo(itemID)
                     if sellPrice then r.vendor = sellPrice end
