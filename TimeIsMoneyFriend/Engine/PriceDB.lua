@@ -143,7 +143,8 @@ end
 
 --- Record one item's stats from a scan.
 --- stats = { min=, mkt=, qty=, auc=, name= }, clock = U.ServerClock()
-function P:Record(itemID, stats, clock, now, dayKey)
+--- quick = true for Quick peek data (no price tiers): profiles are skipped.
+function P:Record(itemID, stats, clock, now, dayKey, quick)
     local prices = ns.house.prices
     local r = prices[itemID]
     if not r then
@@ -164,7 +165,7 @@ function P:Record(itemID, stats, clock, now, dayKey)
     -- Profiles compare against the average of previous days, so a day's
     -- own swings don't cancel themselves out.
     local ref, refDays = self:Avg(itemID, 7, true)
-    if ref and ref > 0 and refDays >= 2 then
+    if not quick and ref and ref > 0 and refDays >= 2 then
         local ratio = stats.mkt / ref
         if not r.hrS then
             r.hrS, r.hrN, r.wdS, r.wdN = zeros(24), zeros(24), zeros(7), zeros(7)
@@ -191,7 +192,8 @@ function P:Record(itemID, stats, clock, now, dayKey)
         d[D_PAIRS] = (d[D_PAIRS] or 0) + paired
     end
 
-    r.last = { t = now, min = stats.min, mkt = stats.mkt, qty = stats.qty, auc = stats.auc }
+    r.last = { t = now, min = stats.min, mkt = stats.mkt, qty = stats.qty, auc = stats.auc,
+               quick = quick or nil, ratio = stats.ratio }
 end
 
 --- Drop day records older than the history window, and items not seen for

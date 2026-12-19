@@ -12,7 +12,8 @@ A goblin-run auction house add-on for **WoW Forever** (interface 16001). Gizmo C
 ## Use it
 
 1. Go to an auctioneer. The window opens with the auction house (or type `/tmf`).
-2. Click **Shake down the AH!** The game allows one full scan every 15 minutes per account.
+2. Click **Shake down the AH!** for a full scan. The server answers in about 25 seconds and allows one answered full scan per ~15 minutes per account, shared by every add-on. If another add-on (Auctionator, TSM...) scans, Gizmo reads its answer too. If the server doesn't answer, you can retry after 3 minutes.
+   **Quick peek** pages through the auction house like an empty search. It has no 15-minute limit but is slower and only sees the lowest price per item, so it doesn't feed the time-of-day profiles.
 3. **Shopping** shows what to buy, the max price per unit, how many, the expected profit and why. Click a line to search it in the auction house; buying is always your own click (Blizzard rule).
 4. **Selling** lists everything in your bags and bank with a market price, the suggested post price and what it is worth after the 5% cut. Green "HOT!" lines are rule picks; you also get a chat alert.
 5. Open your **mailbox** after trades. Auction mail invoices feed the **Ledger** and **Stats** tabs.
@@ -25,7 +26,8 @@ Scan often, ideally a few times per play session. Two scans less than 3 hours ap
 | Command | What it does |
 | --- | --- |
 | `/tmf` or `/goblin` | Open or close the window |
-| `/tmf scan` | Scan (at an auctioneer) |
+| `/tmf scan` | Full scan (at an auctioneer) |
+| `/tmf quick` | Quick peek (browse scan, any time) |
 | `/tmf log` | Log window (Select all, Ctrl+C to copy) |
 | `/tmf loglevel debug` | What the log keeps: error, warn, info, debug, trace |
 | `/tmf chatlevel warn` | What the log also prints to chat |
@@ -67,7 +69,12 @@ The logger keeps the last 2,000 lines in saved data and shows them with `/tmf lo
 - Layout: `Core` (namespace, logger, saved data, slash commands), `Engine` (scanner, price history, inventory, ledger, opportunities, stats), `Rules` (one file per rule), `UI`, `Data`, `tools`.
 - New rule: copy a file in `Rules/`, register it with `ns.Opportunities:Register`, add it to the `.toc`.
 
-## Known limits (v0.1)
+## Changelog
+
+- **0.2.0**: full scan waits up to 2 minutes and shows progress, no 15-minute lockout after a scan that got no answer, reads full scans started by other add-ons, keeps rows that load late, new Quick peek browse scan.
+- **0.1.0**: first version.
+
+## Known limits
 
 - Sell speed is an estimate from listed quantity dropping between scans; cancels and expiries count too.
 - Deposits lost on expired or cancelled auctions are not in the ledger yet.

@@ -1,7 +1,8 @@
 -- Core/Main.lua: start-up and slash commands. Loaded last.
 --
 -- /tmf            open or close the window (also /goblin)
--- /tmf scan       scan the auction house (must be at an auctioneer)
+-- /tmf scan       full scan of the auction house (must be at an auctioneer)
+-- /tmf quick      quick peek (browse scan, no 15-minute limit)
 -- /tmf log        open the log window
 -- /tmf loglevel N set what the log keeps: error, warn, info, debug, trace
 -- /tmf chatlevel N set what the log prints to chat
@@ -27,7 +28,7 @@ local function status()
     print(string.format("  House: %s. Items tracked: %d. Scans: %d. Last scan: %s.",
         ns.houseName, U.Count(ns.house.prices), #scans,
         last and (U.Duration(U.Now() - last.t) .. " ago") or "never"))
-    print(string.format("  Ledger entries: %d. Log lines: %d. Next scan possible in %s.",
+    print(string.format("  Ledger entries: %d. Log lines: %d. Next full scan possible in %s.",
         #ns.db.ledger.entries, #ns.db.log, U.Duration(ns.Scanner:CooldownLeft())))
 end
 
@@ -49,6 +50,8 @@ StaticPopupDialogs["TIMF_RESET_PRICES"] = {
 local commands = {
     [""] = function() ns.MainFrame:Toggle() end,
     scan = function() ns.Scanner:Start() end,
+    quick = function() ns.QuickScan:Start() end,
+    peek = function() ns.QuickScan:Start() end,
     log = function() ns.LogWindow:Toggle() end,
     save = function() Main:SaveToDisk() end,
     export = function() Main:SaveToDisk() end,
@@ -74,7 +77,7 @@ local commands = {
     end,
     help = function()
         print("|cffffd100Time is money, friend!|r commands:")
-        print("  /tmf - open the window   /tmf scan - scan the AH   /tmf log - log window")
+        print("  /tmf - open the window   /tmf scan - full scan   /tmf quick - quick peek   /tmf log - log window")
         print("  /tmf status   /tmf save (write data to disk)   /tmf reset (wipe prices)")
         print("  /tmf loglevel <level>   /tmf chatlevel <level>")
     end,

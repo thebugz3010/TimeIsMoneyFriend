@@ -7,7 +7,8 @@ FAKE = {
     timers = {},
     events = {},               -- registered events
     eventFrames = {},
-    replicate = {},            -- rows: { itemID=, count=, buyout=, name= }
+    replicate = {},            -- rows: { itemID=, count=, buyout=, name=, loadAfter= }
+    browse = {},               -- quick peek results: { itemKey = { itemID = }, minPrice=, totalQuantity= }
     bags = {},                 -- [bag] = { [slot] = { itemID=, stackCount= } }
     mail = {},                 -- { invoiceType, itemName, bid, consignment, count, daysLeft }
     chat = {},
@@ -46,16 +47,39 @@ DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) FAKE.chat[#FAKE.chat + 1] =
 
 C_AddOns = { GetAddOnMetadata = function() return "0.1.0-test" end }
 
-C_Timer = { After = function(sec, fn) FAKE.timers[#FAKE.timers + 1] = fn end }
-function FAKE.runTimers()
+-- Timers run on a fake clock (FAKE.gt, seconds). FAKE.advance(sec) runs
+-- every timer due within that time, in order, moving FAKE.now along too.
+FAKE.gt = 0
+C_Timer = { After = function(sec, fn) FAKE.timers[#FAKE.timers + 1] = { due = FAKE.gt + (sec or 0), fn = fn } end }
+GetTime = function() return FAKE.gt end
+function FAKE.advance(sec)
+    local target = FAKE.gt + (sec or 0)
     local guard = 0
-    while #FAKE.timers > 0 do
-        local list = FAKE.timers
-        FAKE.timers = {}
-        for _, fn in ipairs(list) do fn() end
+    while true do
+        local bestI, best
+        for i, t in ipairs(FAKE.timers) do
+            if t.due <= target and (not best or t.due < best.due) then bestI, best = i, t end
+        end
+        if not best then break end
+        table.remove(FAKE.timers, bestI)
+        if best.due > FAKE.gt then
+            FAKE.now = FAKE.now + math.floor(best.due - FAKE.gt)
+            FAKE.gt = best.due
+        end
+        best.fn()
         guard = guard + 1
-        if guard > 100000 then error("timer loop") end
+        if guard > 200000 then error("timer loop") end
     end
+    if target > FAKE.gt then
+        FAKE.now = FAKE.now + math.floor(target - FAKE.gt)
+        FAKE.gt = target
+    end
+end
+function FAKE.runTimers() FAKE.advance(0) end
+
+hooksecurefunc = function(tbl, name, hook)
+    local orig = tbl[name]
+    tbl[name] = function(...) local r = { orig(...) } hook(...) return unpack(r) end
 end
 
 C_DateAndTime = {
@@ -87,8 +111,21 @@ C_AuctionHouse = {
     GetNumReplicateItems = function() return #FAKE.replicate end,
     GetReplicateItemInfo = function(i)
         local r = FAKE.replicate[i + 1]
+        if r.loadAfter and r.loadAfter > 0 then
+            r.loadAfter = r.loadAfter - 1
+            return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, false
+        end
         return r.name, 1, r.count, 1, true, 1, nil, 0, 0, r.buyout, 0, nil, nil, nil, nil, 0, r.itemID, true
     end,
+    SendBrowseQuery = function(q) FAKE.browseQuery = q FAKE.browsePage = 0 end,
+    GetBrowseResults = function()
+        local out = {}
+        for i = 1, math.min(#FAKE.browse, (FAKE.browsePage or 0) * 2) do out[i] = FAKE.browse[i] end
+        return out
+    end,
+    HasFullBrowseResults = function() return (FAKE.browsePage or 0) * 2 >= #FAKE.browse end,
+    RequestMoreBrowseResults = function() FAKE.moreRequested = true end,
+    IsThrottledMessageSystemReady = function() return true end,
     QueryOwnedAuctions = function() end,
     GetNumOwnedAuctions = function() return 0 end,
 }

@@ -240,11 +240,23 @@ local function create()
     end)
     f.scanButton:SetPoint("TOPRIGHT", -36, -14)
 
+    f.quickButton = W.Button(f, "Quick peek", 100, 26, function()
+        ns.QuickScan:Start()
+    end)
+    f.quickButton:SetPoint("RIGHT", f.scanButton, "LEFT", -6, 0)
+    f.quickButton:SetScript("OnEnter", function(btn)
+        GameTooltip:SetOwner(btn, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("Quick peek")
+        GameTooltip:AddLine("Pages through the auction house like an empty search. No 15-minute limit, but slower and only sees the lowest price per item.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    f.quickButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
     f.scanInfo = W.Text(f, "GameFontDisableSmall", "RIGHT")
     f.scanInfo:SetPoint("TOPRIGHT", f.scanButton, "BOTTOMRIGHT", 0, -4)
 
     f.money = W.Text(f, "GameFontHighlight", "RIGHT")
-    f.money:SetPoint("RIGHT", f.scanButton, "LEFT", -16, 0)
+    f.money:SetPoint("RIGHT", f.quickButton, "LEFT", -16, 0)
 
     -- Tabs
     f.tabs = {}
@@ -313,32 +325,43 @@ function M:UpdateHeader()
     if not f then return end
     f.money:SetText(U.Money(GetMoney and GetMoney() or 0))
 
-    local S = ns.Scanner
+    local S, Q = ns.Scanner, ns.QuickScan
     local text
     if S.state == "waiting" then
-        text = "Waiting for the auctioneer..."
+        text = string.format("Waiting for the auctioneer... %ds (usually ~25s)", U.Now() - (S.requestedAt or U.Now()))
     elseif S.state == "reading" then
         text = string.format("Counting: %d / %d", S.index or 0, S.total or 0)
+    elseif S.state == "pending" then
+        text = string.format("Loading %d late items...", S.pending and #S.pending or 0)
     elseif S.state == "computing" then
         text = "Crunching numbers..."
+    elseif Q.state == "throttled" or Q.state == "waiting" then
+        text = "Quick peek: asking the auctioneer..."
+    elseif Q.state == "reading" then
+        text = string.format("Quick peek: page %d", Q.pages or 0)
     else
-        local left = S:CooldownLeft()
-        if left > 0 then
-            text = "Next scan in " .. U.Duration(left)
-        elseif not S.ahOpen then
+        local left, why = S:CooldownLeft()
+        if not S.ahOpen then
             text = "Visit an auctioneer to scan"
+        elseif left > 0 and why == "other" then
+            text = "Another add-on is scanning; reading its answer"
+        elseif left > 0 then
+            text = "Full scan in " .. U.Duration(left) .. " (Quick peek works now)"
         else
             text = T.Color("Ready to scan!", "green")
         end
     end
     f.scanInfo:SetText(text)
-    f.scanButton:SetEnabled(S.state == "idle" and S.ahOpen and S:CooldownLeft() == 0)
+    local idle = S.state == "idle" and Q.state == "idle"
+    f.scanButton:SetEnabled(idle and S.ahOpen and S:CooldownLeft() == 0)
+    f.quickButton:SetEnabled(idle and S.ahOpen)
 
     local scans = ns.house.scans
     local last = scans[#scans]
     if last then
-        f.status:SetText(string.format("%s house. Last scan %s ago: %d auctions, %d items.",
-            ns.houseName, U.Duration(U.Now() - last.t), last.auctions, last.items))
+        f.status:SetText(string.format("%s house. Last %s %s ago: %d items.",
+            ns.houseName, last.source == "quick" and "quick peek" or "full scan",
+            U.Duration(U.Now() - last.t), last.items))
     else
         f.status:SetText(ns.houseName .. " house. No scan yet.")
     end

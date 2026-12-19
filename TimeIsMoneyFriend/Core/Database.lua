@@ -3,7 +3,7 @@
 -- TimeIsMoneyFriendDB layout (also what tools/export_csv.py reads):
 --   schema            number, bumped when the layout changes
 --   settings          user options and thresholds
---   lastReplicateAt   server time of the last full scan (account-wide cooldown)
+--   fullScan          timestamps of full scan requests and answers (any add-on)
 --   houses[house]     per auction house ("Alliance", "Horde", "Neutral")
 --       prices[itemID]  see Engine/PriceDB.lua
 --       scans[]         { t, day, hour, wday, auctions, items, seconds }
@@ -74,7 +74,8 @@ function DB:Init()
     db.ledger.seen = db.ledger.seen or {}
     db.opportunities = db.opportunities or {}
     db.log = db.log or {}
-    db.lastReplicateAt = db.lastReplicateAt or 0
+    db.lastReplicateAt = nil   -- replaced by db.fullScan in 0.2.0
+    db.fullScan = db.fullScan or { lastAnswerAt = 0, lastRequestAt = 0, lastOwnRequestAt = 0, ownFailedAt = 0 }
 
     ns.Log:Attach()
     self:Migrate()

@@ -32,7 +32,7 @@ print(f"Loaded {len(files)} files")
 
 FAKE = lua.globals().FAKE
 fire = FAKE.fire
-run = FAKE.runTimers
+run = lambda: FAKE.advance(2)
 
 fire("ADDON_LOADED", "TimeIsMoneyFriend")
 fire("PLAYER_LOGIN")
@@ -63,8 +63,10 @@ def scan_at(epoch, rows):
     run()
     ok = ns.Scanner.Start(ns.Scanner)
     assert ok, "scan did not start"
+    FAKE.advance(25)  # the server takes ~25s to answer
     fire("REPLICATE_ITEM_LIST_UPDATE")
-    run()
+    FAKE.advance(5)
+    assert ns.Scanner.state == "idle", ns.Scanner.state
     fire("AUCTION_HOUSE_CLOSED")
     run()
 
@@ -140,6 +142,76 @@ assert any(e.itemID == 13510 and e.hot for e in sell), "flask profit alert expec
 summary = ns.Stats.Summary(ns.Stats)
 print(f"Stats: spent {summary.spent} earned {summary.earned} net {summary.net}")
 assert summary.spent == 200000 and summary.earned == 38000 - 1900
+
+# --- Full scan edge cases -------------------------------------------------
+fs = ns.db.fullScan
+T0 = START + 12 * 86400
+
+# 1. No answer: the wait ends after 120s and the next try is 3 minutes away, not 15.
+FAKE.now = T0
+fire("AUCTION_HOUSE_SHOW"); run()
+assert ns.Scanner.Start(ns.Scanner)
+FAKE.advance(121)
+assert ns.Scanner.state == "idle"
+left, why = ns.Scanner.CooldownLeft(ns.Scanner)
+assert 0 < left <= 180, left
+print(f"No-answer case OK (retry in {left}s)")
+
+# 2. Another add-on asks for a full scan: we notice and read its answer.
+FAKE.now = T0 + 3600
+before = len(list(house.scans.values()))
+lua.globals().C_AuctionHouse.ReplicateItems()   # as if Auctionator called it
+assert fs.lastRequestBy == "other"
+FAKE.advance(20)
+fire("REPLICATE_ITEM_LIST_UPDATE")
+FAKE.advance(5)
+scan_list = list(house.scans.values())
+assert len(scan_list) == before + 1 and scan_list[-1].source == "another add-on's scan", scan_list[-1].source
+# A later item-cache event on the same snapshot must not be read again.
+FAKE.advance(120)
+fire("REPLICATE_ITEM_LIST_UPDATE"); FAKE.advance(5)
+assert len(list(house.scans.values())) == before + 1
+print("Other add-on scan reused OK")
+
+# 3. Unloaded rows and an empty first answer: nothing is dropped.
+FAKE.now = T0 + 7200
+rows = [{"itemID": 14047, "count": 20, "buyout": 20000, "name": "Runecloth", "loadAfter": 3} for _ in range(50)]
+rows += [{"itemID": 2589, "count": 20, "buyout": 100, "name": "Linen Cloth"} for _ in range(50)]
+set_rows([])
+assert ns.Scanner.Start(ns.Scanner)
+FAKE.advance(10)
+fire("REPLICATE_ITEM_LIST_UPDATE")  # empty: keep waiting
+assert ns.Scanner.state == "waiting"
+set_rows(rows)
+FAKE.advance(15)
+fire("REPLICATE_ITEM_LIST_UPDATE")
+FAKE.advance(10)
+last_scan = list(house.scans.values())[-1]
+assert ns.Scanner.state == "idle" and last_scan.auctions == 100, (ns.Scanner.state, last_scan.auctions)
+print("Unloaded rows recovered OK")
+
+# 4. Quick peek pages through browse results.
+FAKE.now = T0 + 9000
+browse = [{"itemKey": {"itemID": 4338}, "minPrice": 1400, "totalQuantity": 300},
+          {"itemKey": {"itemID": 14047}, "minPrice": 950, "totalQuantity": 4000},
+          {"itemKey": {"itemID": 2589}, "minPrice": 4, "totalQuantity": 500}]
+bt = lua.table()
+for i, r in enumerate(browse, 1):
+    bt[i] = lua.table_from({"itemKey": lua.table_from(r["itemKey"]), "minPrice": r["minPrice"], "totalQuantity": r["totalQuantity"]})
+FAKE.browse = bt
+assert ns.QuickScan.Start(ns.QuickScan)
+FAKE.browsePage = 1
+fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+assert FAKE.moreRequested
+FAKE.browsePage = 2
+fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED")
+FAKE.advance(5)
+last_scan = list(house.scans.values())[-1]
+assert last_scan.source == "quick" and last_scan["items"] == 3, (last_scan.source, last_scan["items"])
+mw = house.prices[4338].last
+assert mw.quick and mw.min == 1400 and mw.mkt >= 1400, (mw.min, mw.mkt)
+print(f"Quick peek OK (Mageweave min {mw.min}, est. market {mw.mkt})")
+fire("AUCTION_HOUSE_CLOSED"); run()
 
 # UI: open every tab, open the log.
 ns.MainFrame.Open(ns.MainFrame)

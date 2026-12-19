@@ -28,6 +28,22 @@ G.lines = {
         "Easy, friend! The Auction House lets us peek once every 15 minutes. %s to go.",
         "The auctioneer is still glaring at us. Try again in %s.",
     },
+    scanBusy = {
+        "Hold your wolves, friend! Gizmo is already counting.",
+    },
+    scanOther = {
+        "Another add-on just asked for a full scan. Gizmo will read its answer when it lands.",
+    },
+    scanNoAnswer = {
+        "The auctioneer ignored us. Another add-on may have scanned in the last 15 minutes. Try 'Quick peek' meanwhile!",
+        "No answer from the Auction House. Somebody used the account's full scan already. 'Quick peek' works any time.",
+    },
+    quickStart = {
+        "Quick peek: flipping through the catalogue...",
+    },
+    quickDone = {
+        "Quick peek done: %d listings across %d items.",
+    },
     notAtAH = {
         "Gizmo can't scan from here. Go talk to an auctioneer first!",
         "No auctioneer, no scan. Even goblins have rules. Some.",
